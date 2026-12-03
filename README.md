@@ -63,11 +63,20 @@ Para reconstruir esa misma base experimental, añade `--rebuild` al comando de c
 
 Consulta [la práctica y tarea](lectures/07/problem.md) y [la plantilla de entrega](lectures/07/answer.md). Despliega [simplechat](simplechat/) con Terraform y Bedrock. Reconstruye el contenedor de Codespaces al sincronizar la clase 07 para instalar Terraform y AWS CLI. El [README de la app](simplechat/README.md) recoge los comandos.
 
+## Clase 08 — Registrar cambios y aplicar un control de calidad
+
+Consulta la [práctica y tarea](lectures/08/problem.md) y la [plantilla](lectures/08/answer.md). El control ejecuta las pruebas y los casos de regresión y registra los resultados en MLflow.
+
+```bash
+uv run --with mlflow==3.18.0 python -m app.gate
+uv run python -m app.gate --stage 0
+uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+```
+
 ## Estructura
 
 ```
 .devcontainer/   Definición del entorno de Codespaces (Python 3.12, uv, Node.js, Terraform, AWS CLI; ejecuta uv sync --frozen al iniciar)
-.github/workflows/test.yml  Ejecuta las pruebas con cada PR (en un fork hay que habilitarlas en la pestaña Actions)
 app/
   config.py      Lectura del nombre del modelo y de la clave API
   ask.py         Lecture 01: hacer preguntas al LLM
@@ -78,10 +87,12 @@ app/
   mcp_server.py  Lecture 06: servidor MCP que ofrece el glosario
   mcp_agent.py   Lecture 06: agente que usa herramientas de servidores MCP (cliente MCP)
   mcp_servers.json Lecture 06: configuración de los servidores MCP que se usarán (formato mcpServers)
+  gate.py        Clase 08: control de calidad y registro en MLflow
 data/
   glossary.json  Glosario del curso
   lectures/      Puntos clave de cada sesión
   eval/          Lecture 04: conjunto de evaluación (lec04_cases.jsonl) y criterios (rubric.md)
+                  Clase 08: casos, configuración y línea base (lec08_*)
   rag_data/      Lecture 05: textos (lectures.json), índice de contenidos (tree.json), relaciones de páginas y términos (graph.json) y base de datos de búsqueda (index.sqlite3)
 tools/
   annotate.py    Lecture 04: interfaz de etiquetado (Streamlit, añadido temporalmente con uv run --with)
@@ -89,6 +100,7 @@ tools/
 lectures/NN/
   problem.md     Ejercicios y tareas de la sesión
   answer.md      Archivo que debes completar y entregar
+  08/gate.yml    Clase 08: plantilla de GitHub Actions
 notebooks/       Lecture 02: cuaderno de LoRA para Google Colab (lora_format_tuning.ipynb)
 scripts/
   build_rag_index.py Lecture 05: vectorizar los materiales y crear la base de datos de búsqueda

@@ -1,0 +1,10 @@
+{
+  "eval_set": "data/eval/lec08_regression.jsonl",
+  "eval_set_version": "v1",
+  "checks": {
+    "citation": "La respuesta cita una clase y página.",
+    "searched": "El agente llama a search_materials.",
+    "no_search_error": "search_materials no devuelve errores.",
+    "expected_lecture": "Una cita corresponde a la clase esperada."
+  }
+}

@@ -1,0 +1,36 @@
+# Copy this template into .github/workflows/gate.yml in your own fork.
+name: "Control de calidad"
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PYDANTIC_AI_NO_BANNER: "1"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: "Instalar uv y dependencias"
+        run: |
+          pipx install uv
+          uv sync --frozen
+
+      - name: "Etapa 0 (pruebas, sin clave API)"
+        run: uv run python -m app.gate --stage 0 --no-record
+
+      - name: "Etapa 1 (regresión, con clave API)"
+        if: env.GEMINI_API_KEY != ''
+        run: uv run python -m app.gate --no-record
+
+      - name: "Falta la clave API"
+        if: env.GEMINI_API_KEY == ''
+        run: |
+          echo "::warning::Se omitió la etapa 1 porque falta GEMINI_API_KEY en los secretos de Actions."
