@@ -2,44 +2,44 @@
 import json
 import os
 import boto3
-import re  # 正規表現モジュールをインポート
+import re  # Importar el módulo de expresiones regulares.
 from datetime import datetime, timedelta, timezone
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
 
-# Lambda コンテキストからリージョンを抽出する関数
+# Extraer la región del contexto de Lambda.
 def extract_region_from_arn(arn):
-    # ARN 形式: arn:aws:lambda:region:account-id:function:function-name
+    # Formato del ARN: arn:aws:lambda:region:account-id:function:function-name
     match = re.search('arn:aws:lambda:([^:]+):', arn)
     if match:
         return match.group(1)
-    return "us-east-1"  # デフォルト値
+    return "us-east-1"  # Región predeterminada
 
-# グローバル変数としてクライアントを初期化（初期値）
+# Inicializar el cliente global antes de ejecutar el manejador.
 bedrock_client = None
 bedrock_region = None
 
-# モデルID
+# ID del modelo
 MODEL_ID = os.environ.get("MODEL_ID", "us.amazon.nova-lite-v1:0")
 
 # ------------------------------------------------------------
-# 共有の Bedrock への切り替え
-# 第 7 回の授業のための一時的な仕組み。最終課題などでは利用不可。
-# 共有のロールは宿題提出期限のあとに消える。
+# Acceso alternativo al Bedrock compartido
+# Temporal para la clase 07. No se usa en el proyecto final.
+# El rol compartido se elimina después de la fecha límite de la tarea.
 #
-# 自分のアカウントで Bedrock がまだ使えない（アカウントの確認中、または 1 日の
-# トークン数の枠が 0）ときだけ、運営のアカウントにある共有のロールを引き受けて、
-# そちらの Bedrock を呼ぶ。使えるのは Amazon Nova のモデルだけ。
+# Si Bedrock no está disponible en tu cuenta (verificación pendiente o cuota
+# diaria de tokens igual a cero), asume el rol compartido de la cuenta del curso
+# e invoca Bedrock allí. Solo están disponibles los modelos Amazon Nova.
 # ------------------------------------------------------------
 SHARED_BEDROCK_ROLE_ARN = os.environ.get("SHARED_BEDROCK_ROLE_ARN", "")
-use_shared_bedrock = False   # 一度切り替えたら、この Lambda が動いている間は共有のほうを使う
+use_shared_bedrock = False   # Tras el cambio, esta instancia de Lambda sigue usando el acceso compartido.
 shared_bedrock_client = None
 shared_bedrock_expiration = None
 
 
 def cannot_use_own_bedrock(error):
-    # 自分のアカウントの Bedrock が使えないことを表すエラーかどうか
+    # Comprobar si el error indica que Bedrock no está disponible en la cuenta.
     if not isinstance(error, ClientError):
         return False
     code = error.response.get("Error", {}).get("Code", "")
@@ -49,8 +49,8 @@ def cannot_use_own_bedrock(error):
 
 
 def get_shared_bedrock_client():
-    # 共有のロールを引き受け、その一時的な認証情報で Bedrock のクライアントを作る。
-    # 認証情報は 1 時間で切れるので、残りが 5 分を切ったら作り直す
+    # Asumir el rol compartido y crear un cliente de Bedrock con sus credenciales temporales.
+    # Las credenciales caducan tras una hora. Renuévalas cuando queden menos de cinco minutos.
     global shared_bedrock_client, shared_bedrock_expiration
     now = datetime.now(timezone.utc)
     if shared_bedrock_client is None or shared_bedrock_expiration - now < timedelta(minutes=5):
@@ -71,7 +71,7 @@ def get_shared_bedrock_client():
 
 
 def invoke_bedrock(**kwargs):
-    # まず自分のアカウントの Bedrock を呼び、使えないときだけ共有のほうに切り替える
+    # Invocar primero Bedrock en tu cuenta. Usar el acceso compartido solo si no está disponible.
     global use_shared_bedrock
     if not use_shared_bedrock:
         try:
@@ -84,11 +84,11 @@ def invoke_bedrock(**kwargs):
             use_shared_bedrock = True
     return get_shared_bedrock_client().invoke_model(**kwargs)
 
-# 1 回のリクエストで受け付ける量の上限（Bedrock の料金が増えすぎないようにする）
-MAX_MESSAGE_CHARS = 4000     # 1 つのメッセージの文字数
-MAX_HISTORY_MESSAGES = 20    # モデルに送る会話の履歴の数（古いものから捨てる）
+# Limitar el tamaño de cada solicitud para controlar el coste de Bedrock.
+MAX_MESSAGE_CHARS = 4000     # Caracteres por mensaje
+MAX_HISTORY_MESSAGES = 20    # Mensajes del historial que se envían al modelo, descartando primero los más antiguos
 
-# 画面に返す HTTP ヘッダー（CORS）
+# Cabeceras de respuesta HTTP para la interfaz (CORS)
 RESPONSE_HEADERS = {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
@@ -97,7 +97,7 @@ RESPONSE_HEADERS = {
 }
 
 
-# リクエストの内容に誤りがあるときに使う例外（400 を返す）
+# Excepción para solicitudes no válidas (devuelve HTTP 400).
 class BadRequest(Exception):
     pass
 
@@ -110,7 +110,7 @@ def make_response(status_code, body):
     }
 
 
-# リクエストボディを確かめ、メッセージと会話履歴を取り出す
+# Validar el cuerpo de la solicitud y extraer el mensaje y el historial.
 def parse_request(event):
     try:
         body = json.loads(event.get('body') or '')
@@ -135,8 +135,8 @@ def parse_request(event):
                 or len(msg["content"]) > MAX_MESSAGE_CHARS):
             raise BadRequest("conversationHistory has an invalid message")
 
-    # 新しいほうから MAX_HISTORY_MESSAGES 件だけ使う。
-    # 会話はユーザーの発言から始める必要があるので、先頭の assistant は捨てる
+    # Conservar solo los últimos MAX_HISTORY_MESSAGES mensajes.
+    # La conversación debe empezar con el usuario. Descarta los turnos iniciales del asistente.
     history = conversation_history[-MAX_HISTORY_MESSAGES:]
     while history and history[0]["role"] != "user":
         history = history[1:]
@@ -146,35 +146,35 @@ def parse_request(event):
 
 def lambda_handler(event, context):
     try:
-        # コンテキストから実行リージョンを取得し、クライアントを初期化
+        # Obtener la región del contexto e inicializar el cliente.
         global bedrock_client, bedrock_region
         if bedrock_client is None:
             bedrock_region = extract_region_from_arn(context.invoked_function_arn)
-            # 再試行は 1 回まで（共有の Bedrock に切り替えるまでに、長く待たせないため）
+            # Reintentar como máximo una vez para no retrasar el cambio a la cuenta compartida.
             bedrock_client = boto3.client('bedrock-runtime', region_name=bedrock_region,
                                           config=Config(retries={"mode": "standard", "max_attempts": 2}))
             print(f"Initialized Bedrock client in region: {bedrock_region}")
 
-        # event には、ログインのトークン（Authorization ヘッダー）やメールアドレスが
-        # 含まれるため、ログにはそのまま書かない
+        # El evento puede contener tokens en Authorization y direcciones de correo,
+        # así que no registres el evento sin filtrar.
 
-        # リクエストボディの解析
+        # Analizar el cuerpo de la solicitud.
         message, conversation_history = parse_request(event)
 
         print("Processing message:", message)
         print("Using model:", MODEL_ID)
 
-        # 会話履歴を使用
+        # Usar el historial de la conversación.
         messages = conversation_history.copy()
 
-        # ユーザーメッセージを追加
+        # Añadir el mensaje del usuario.
         messages.append({
             "role": "user",
             "content": message
         })
 
-        # Nova Liteモデル用のリクエストペイロードを構築
-        # 会話履歴を含める
+        # Construir el cuerpo de la solicitud para Nova Lite.
+        # Incluir el historial de la conversación.
         bedrock_messages = []
         for msg in messages:
             if msg["role"] == "user":
@@ -188,7 +188,7 @@ def lambda_handler(event, context):
                     "content": [{"text": msg["content"]}]
                 })
 
-        # invoke_model用のリクエストペイロード
+        # Cuerpo de la solicitud para invoke_model
         request_payload = {
             "messages": bedrock_messages,
             "inferenceConfig": {
@@ -199,34 +199,34 @@ def lambda_handler(event, context):
             }
         }
 
-        # ensure_ascii=False：日本語を \uXXXX ではなく、読める文字のままログに書く
+        # Usar ensure_ascii=False para mantener legible el texto Unicode sin secuencias de escape.
         print("Calling Bedrock invoke_model API with payload:", json.dumps(request_payload, ensure_ascii=False))
 
-        # invoke_model APIを呼び出し（自分のアカウントで使えないときは、共有の Bedrock を使う）
+        # Llamar a invoke_model con Bedrock compartido si no está disponible en la cuenta.
         response = invoke_bedrock(
             modelId=MODEL_ID,
             body=json.dumps(request_payload),
             contentType="application/json"
         )
 
-        # レスポンスを解析
+        # Analizar la respuesta.
         response_body = json.loads(response['body'].read())
         print("Bedrock response:", json.dumps(response_body, default=str, ensure_ascii=False))
 
-        # 応答の検証
+        # Validar la respuesta.
         if not response_body.get('output') or not response_body['output'].get('message') or not response_body['output']['message'].get('content'):
             raise Exception("No response content from the model")
 
-        # アシスタントの応答を取得
+        # Obtener la respuesta del asistente.
         assistant_response = response_body['output']['message']['content'][0]['text']
 
-        # アシスタントの応答を会話履歴に追加
+        # Añadir la respuesta del asistente al historial.
         messages.append({
             "role": "assistant",
             "content": assistant_response
         })
 
-        # 成功レスポンスの返却
+        # Devolver una respuesta correcta.
         return make_response(200, {
             "success": True,
             "response": assistant_response,
@@ -241,7 +241,7 @@ def lambda_handler(event, context):
         })
 
     except Exception as error:
-        # 詳しい内容はログにだけ書く（ロールの ARN などを画面に返さない）
+        # Dejar los detalles de diagnóstico, incluidos los ARN de roles, solo en los registros.
         print("Error:", str(error))
         return make_response(500, {
             "success": False,

@@ -4,7 +4,7 @@
     "model": "gemini-3.5-flash-lite",
     "instructions_sha": "320695fe35b0",
     "tools_sha": "cf8c21a503fb",
-    "index_sha": "4f905631e162",
+    "index_sha": "5e670acb2055",
     "embedding_model": "gemini-embedding-001 (768 dimensions)",
     "rag_top_k": 5,
     "eval_set": "data/eval/lec08_regression.jsonl v1",
@@ -22,11 +22,11 @@
       "instructions_sha": "b922c00126d0",
       "tools_sha": "a56c8c139d05",
       "index_sha": "600d7a3633d8",
-      "embedding_model": "gemini-embedding-001 (768次元)",
+      "embedding_model": "gemini-embedding-001 (768 dimensiones)",
       "rag_top_k": 5,
       "eval_set": "data/eval/lec08_regression.jsonl v1",
       "eval_set_sha": "c30b872a05e2",
-      "judge": "ルール判定（LLM 採点なし）"
+      "judge": "Comprobaciones por reglas (sin evaluador LLM)"
     },
     "metrics": {
       "pass_rate": 1,

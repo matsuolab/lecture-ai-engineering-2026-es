@@ -15,7 +15,7 @@ from app import retrieval as r
 
 def embedding_text(page: dict) -> str:
     """Añade la sesión, el capítulo y el título al texto de la página para indexarlo."""
-    return (f"第{page['lecture']}回 {page['document_title']}\n{page['section']}\n"
+    return (f"Clase {page['lecture']} {page['document_title']}\n{page['section']}\n"
             f"{page['title']}\n{page['content']}")
 
 

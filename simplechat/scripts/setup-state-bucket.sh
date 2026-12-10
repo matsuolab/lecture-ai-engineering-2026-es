@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ------------------------------------------------------------
-# Terraform の state を保存する S3 バケットを作り、terraform/backend.hcl を作成する。
+# Crear el bucket S3 del estado de Terraform y escribir terraform/backend.hcl.
 #
-# 使い方（リポジトリのルートで実行）:
+# Uso (desde la raíz del repositorio):
 #   ./scripts/setup-state-bucket.sh
 #
-# - バケットがすでにある場合は作り直さず、設定の確認と backend.hcl の作成だけを行う。
-#   新しい Codespace で作業を再開するときも、このスクリプトを実行すればよい。
-# - Regiónは環境変数 AWS_REGION（未設定なら us-east-1）を使う。
+# - Reutiliza el bucket si ya existe, comprueba su configuración y escribe backend.hcl.
+#   Vuelve a ejecutar el script al retomar el trabajo en un Codespace nuevo.
+# - Usa la variable AWS_REGION. El valor predeterminado es us-east-1.
 # ------------------------------------------------------------
 set -euo pipefail
 
@@ -21,7 +21,7 @@ ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 CALLER_ARN="$(aws sts get-caller-identity --query Arn --output text)"
 BUCKET="${STATE_BUCKET:-simplechat-tfstate-${ACCOUNT_ID}-${REGION}}"
 
-# SSO でログインしたときの Arn の末尾（セッション名）には、メールアドレスが入るので表示しない
+# Ocultar el nombre de sesión SSO al final del ARN porque puede incluir un correo.
 CALLER_ROLE="${CALLER_ARN}"
 if [[ "${CALLER_ARN}" == *":assumed-role/"*/* ]]; then
   CALLER_ROLE="${CALLER_ARN%/*}/(nombre de sesión oculto)"
@@ -46,21 +46,21 @@ else
   aws s3api wait bucket-exists --bucket "${BUCKET}" --expected-bucket-owner "${ACCOUNT_ID}"
 fi
 
-# 一般公開を禁止する
+# Bloquear el acceso público.
 aws s3api put-public-access-block --bucket "${BUCKET}" \
   --public-access-block-configuration \
   "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
 
-# バージョニング：state を誤って壊したときに、前の版へ戻せるようにする
+# Activar las versiones para poder restaurar el estado anterior si se daña.
 aws s3api put-bucket-versioning --bucket "${BUCKET}" \
   --versioning-configuration Status=Enabled
 
-# 保存時の暗号化（SSE-S3）
+# Cifrado en reposo (SSE-S3)
 aws s3api put-bucket-encryption --bucket "${BUCKET}" \
   --server-side-encryption-configuration \
   '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"},"BucketKeyEnabled":true}]}'
 
-# HTTPS 以外でのアクセスを拒否する
+# Exigir HTTPS.
 aws s3api put-bucket-policy --bucket "${BUCKET}" --policy "$(cat <<EOF
 {
   "Version": "2012-10-17",
@@ -81,7 +81,7 @@ EOF
 aws s3api put-bucket-tagging --bucket "${BUCKET}" \
   --tagging 'TagSet=[{Key=Project,Value=simplechat},{Key=Purpose,Value=terraform-state}]'
 
-# Terraform に渡すバックエンド設定
+# Escribir la configuración del backend para Terraform.
 cat > "${TF_DIR}/backend.hcl" <<EOF
 bucket       = "${BUCKET}"
 key          = "${STATE_KEY}"

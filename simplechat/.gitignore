@@ -1,7 +1,7 @@
-# 第7回: simplechat 用（パスはこのフォルダからの相対パス）
+# Archivos de simplechat para la clase 07. Rutas relativas a esta carpeta.
 
 # Terraform
-# .terraform.lock.hcl（provider のバージョン固定）は Git で共有する
+# Versionar .terraform.lock.hcl para fijar las versiones de los proveedores.
 **/.terraform/*
 *.tfstate
 *.tfstate.*
@@ -16,16 +16,16 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 terraform/.build/
-# state バケットの設定（アカウント ID を含むため各自で作成する）
+# Configuración del bucket de estado, generada por cada usuario porque contiene el ID de cuenta.
 terraform/backend.hcl
 
-# 画面（React）の依存関係とビルド結果
-# frontend/package-lock.json（依存パッケージの版の固定）は Git で共有する
+# Dependencias de React y archivos compilados
+# Versionar frontend/package-lock.json para fijar las versiones de las dependencias.
 frontend/node_modules/
 frontend/build/
-# ローカル開発用の設定（VITE_ で始まる環境変数）
+# Configuración local (variables de entorno con prefijo VITE_)
 frontend/.env*.local
 
-# Lambda のテスト結果など
+# Resultados de pruebas de Lambda y archivos similares
 response.json
 *.log
