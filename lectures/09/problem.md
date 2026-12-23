@@ -27,7 +27,7 @@ Ejecuta open-quri y entrega la tarea en el repositorio del curso.
 
 El índice contiene los materiales en japonés de las clases 01–08 y los materiales comunes del curso `aie-2026` de Quri (quri.omnicamp.us). Se distribuyen por separado del repositorio open-quri, en una carpeta de acceso exclusivo para estudiantes.
 
-- [Índices del curso en Google Drive](https://drive.google.com/drive/folders/1kOOZ3clEJuBNbzxcH8nkg7p2XpcSaYO)
+- [Índices del curso en Google Drive](https://drive.google.com/drive/folders/1kOOZ3clEJuBNbzxcH8nkg7p2XpcSaYOi)
 
 | ZIP | Cuándo usarlo |
 |---|---|
