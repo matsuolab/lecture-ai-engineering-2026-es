@@ -76,11 +76,12 @@ aws configure sso --use-device-code
 | SSO start URL | `https://d-9567b5c296.awsapps.com/start` |
 | SSO region | `ap-northeast-1` |
 | SSO registration scopes | Pulsa Enter para `sso:account:access` |
+| URL y código del dispositivo | Autoriza el inicio de sesión en el navegador para continuar. |
 | Default client Region | `us-east-1` |
 | CLI default output format | `json` |
 | Profile name | `lecture-practical-ai-engineering` |
 
-Abre la URL que aparece y autoriza el código para seguir. La CLI selecciona automáticamente la cuenta y el rol `Student`. El acceso SSO está en Tokio y la aplicación se despliega en Virginia del Norte. Para sesiones posteriores o caducadas:
+Abre la URL que muestra la CLI (`https://d-9567b5c296.awsapps.com/start/#/device`) en el navegador, introduce el código de tu terminal y autoriza el inicio de sesión para continuar con la configuración. La CLI selecciona automáticamente la cuenta y el rol `Student`. El acceso SSO está en Tokio y la aplicación se despliega en Virginia del Norte. En sesiones posteriores o si caduca tu sesión, ejecuta el siguiente comando.
 
 ```bash
 aws sso login --use-device-code --profile lecture-practical-ai-engineering

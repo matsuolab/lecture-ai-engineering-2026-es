@@ -31,7 +31,7 @@ El índice contiene los materiales en japonés de las clases 01–08 y los mater
 
 | ZIP | Cuándo usarlo |
 |---|---|
-| `aie-index-openai.zip` | Con una clave de la API de OpenAI. Usa modelos de OpenAI como Quri (quri.omnicamp.us) y genera cargos. |
+| `aie-index-openai.zip` | Con una clave de la API de OpenAI. Usa modelos de OpenAI como Quri y genera cargos. |
 | `aie-index-gemini.zip` | Con la clave de la API de Gemini de la clase 01 para usar la cuota gratuita. |
 
 ## Práctica (40 minutos)

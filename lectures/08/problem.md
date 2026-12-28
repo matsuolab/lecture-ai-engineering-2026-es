@@ -72,7 +72,7 @@ Abre otra terminal con **+**, inicia MLflow e introduce los siguientes comandos 
 uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
 ```
 
-Cuando aparezca `127.0.0.1:5000`, usa **Open in Browser** o el icono del globo en **Ports**. En el experimento `lec08-gate` abre tu ejecución. Lee Parameters (`model`, `model_version`, `instructions_sha`, `tools_sha`, `index_sha`, `embedding_model`, `rag_top_k`, `eval_set`, `eval_set_sha`, `judge`) y Metrics (`pass_rate`, `citation_rate`, `requests_per_question`, tokens y latencia media, mediana y máxima). En una traza, comprueba `lecture`, `page` y, si está disponible, `citation` en los resultados de `search_materials`.
+Cuando aparezca `Uvicorn running on http://127.0.0.1:5000`, usa **Open in Browser** o el icono del globo en **Ports**. En el experimento `lec08-gate` abre tu ejecución. Lee Parameters (`model`, `model_version`, `instructions_sha`, `tools_sha`, `index_sha`, `embedding_model`, `rag_top_k`, `eval_set`, `eval_set_sha`, `judge`) y Metrics (`pass_rate`, `citation_rate`, `requests_per_question`, tokens y latencia media, mediana y máxima). En una traza, comprueba `lecture`, `page` y, si está disponible, `citation` en los resultados de `search_materials`.
 
 ```text
 Agent.run_sync          (ejecución del agente)
@@ -142,7 +142,9 @@ Abre un PR de `lec08` a `main` dentro de tu fork. Entrega lo que completaste y c
 ### Problemas frecuentes
 
 - Si el límite de solicitudes persiste tras reintentos de 30 segundos, espera un minuto y repite. Si falta la clave, registra el secreto de Codespaces y reinicia.
-- Usa `--with mlflow==3.18.0`. Si el puerto 5000 está ocupado, detén tu servidor anterior o prueba 5001. Si no aparecen ejecuciones, revisa la URI de SQLite y que partiste de la raíz. Usa la terminal anterior para los comandos.
+- Si no se encuentra MLflow, añade `--with mlflow==3.18.0` después de `uv run`. Si no ves las ejecuciones, inicia el servidor desde la raíz del repositorio con `--backend-store-uri sqlite:///.cache/mlflow/mlflow.db`.
+- Si aparece `Address already in use`, detén el servidor anterior con **Ctrl+C** en su terminal y vuelve a iniciarlo. Para dejarlo en marcha, usa `--port 5001` y abre el puerto 5001 en **Ports**.
+- La terminal del servidor queda ocupada mientras se ejecuta MLflow. Selecciona la terminal original en la lista de la derecha para ejecutar los demás comandos.
 - Si falta `app.gate`, actualiza `main`, cambia a `lec08` e integra `main`. En etapa 0 informa de la prueba fallida. En etapa 1 revisa el extracto y la traza, y comunica el error si se repite.
 
 ## Tarea — Completa un nivel
@@ -159,7 +161,9 @@ Comprueba que se detecta el cambio de Modelo. Compara con STEP 1 en MLflow. Revi
 
 ### Implementación — Comprueba que la búsqueda recuperó las citas
 
-En `check_answer` de `app/gate.py`, extrae clase y páginas de las citas, incluidas listas como `Lecture 2 · PDF p.51, p.52`. Comprueba que están en `retrieved`, que contiene pares (clase, página mostrada). Si la paginación traducida difiere, usa la página de la cita principal. Añade una regla como `cited_pages_retrieved` y su etiqueta en `CHECK_NAMES`. Espera True para p.52 y False para p.99:
+Busca el `TODO` en la función `check_answer` de `app/gate.py`. La expresión regular `CITATION` del mismo archivo ya extrae el número de la clase. Puedes tomarla como referencia para identificar las páginas.
+
+Extrae la clase y todas las páginas de cada cita, incluidas listas como `Lecture 2 · PDF p.51, p.52`. Comprueba que están en `retrieved`, que contiene pares (clase, página mostrada). Si la paginación traducida difiere, usa la página de la cita principal. Añade al diccionario que devuelve la función una regla como `cited_pages_retrieved` y registra su etiqueta en `CHECK_NAMES`. En los ejemplos siguientes, la nueva regla debe devolver `True` para la página 52 y `False` para la 99.
 
 ```bash
 uv run python -c "from app.gate import check_answer; print(check_answer('Lecture 2 · PDF traducido, p. 52', ['search_materials'], [], 2, {(2, 52)}))"
